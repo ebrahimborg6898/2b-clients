@@ -1,5 +1,5 @@
 // Offline app shell. Bump VERSION when files change.
-const VERSION = '2b-clients-v3';
+const VERSION = '2b-clients-v4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
