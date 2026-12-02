@@ -141,7 +141,6 @@ legend{font-weight:700;font-size:14px;padding:0;margin-bottom:8px}
 <!-- home -->
 <main class="wrap" id="homeView">
   <img src="icon-512.png" alt="2B Finishing Company" class="homelogo">
-  <p class="hello">عايز تدخل على إيه؟</p>
   <button type="button" class="tile" data-go="leads"><span class="ti">📋</span><span><b>العملاء المحتملين</b><em id="homeLeads">اللي بنكلمهم ولسه ما اتفقناش</em></span></button>
   <button type="button" class="tile" data-go="proj"><span class="ti">💰</span><span><b>العملاء الحاليين</b><em id="homeProj">الدفعات ونسبتك من كل عميل</em></span></button>
   <a class="tile" href="https://claude.ai/artifact/DLj3S9Rhu8bfyruyLjt93R" target="_blank" rel="noopener"><span class="ti">📝</span><span><b>استبيان التشطيب</b><em>اختيارات الخامات مع العميل</em></span></a>
@@ -481,8 +480,6 @@ function renderProj(){var t=sumAll(),tt=$('totals');tt.innerHTML='';
   if(!data.projects.length){l.appendChild(el('div',{class:'empty'},el('h2',null,'لسه مفيش عملاء حاليين'),el('p',{style:'margin:0'},'دوس "+ عميل حالي" تحت، أو من العملاء المحتملين خلّي العميل "اتفقنا" ودوس "انقله للعملاء الحاليين".')));return}
   data.projects.slice().sort(function(a,b){return (b.updatedAt||'').localeCompare(a.updatedAt||'')}).forEach(function(pr){l.appendChild(projCard(pr))})}
 
-/* weekly reminder */
-if((data.clients.length||data.projects.length)&&(!data.lastBackup||Date.now()-new Date(data.lastBackup)>7*864e5))setBanner('بقالك أكتر من أسبوع من غير نسخة احتياطية — دوس "⬇️ نسخة" فوق.');
 go('home');
 if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 })();
