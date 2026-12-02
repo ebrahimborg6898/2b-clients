@@ -283,7 +283,7 @@ function matches(c){if(!query)return true;var q=query.toLowerCase(),qd=digits(qu
   return [c.name,c.area,c.address,c.notes].some(function(v){return (v||'').toLowerCase().indexOf(q)>-1})||(qd&&digits(c.phone).indexOf(qd)>-1)}
 function render(){renderStages();
   var dueN=data.clients.filter(function(c){return isDue(c.nextDate,c)}).length;
-  $('today').hidden=!dueN;$('today').textContent=dueN===1?'⏰ عندك عميل محتاج متابعة النهارده أو متأخر عليه':'⏰ عندك '+dueN+' عملاء محتاجين متابعة النهارده أو متأخرين';
+  $('today').hidden=!dueN;$('today').textContent=dueN===1?'⏰ عندك عميل محتاج متابعة النهارده أو متأخر عليه':dueN===2?'⏰ عندك عميلين محتاجين متابعة النهارده أو متأخرين':'⏰ عندك '+dueN+' عملاء محتاجين متابعة النهارده أو متأخرين';
   $('sub').textContent=data.clients.length?data.clients.length+' عميل':'متابعة العملاء';
   var shown=data.clients.filter(function(c){return (filter==='all'||(c.status||'new')===filter)&&matches(c)}).sort(function(a,b){
     var da=isDue(a.nextDate,a)?0:1,db=isDue(b.nextDate,b)?0:1;if(da!==db)return da-db;
