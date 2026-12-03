@@ -113,7 +113,7 @@ var sheet=el('div',{class:'sheet',id:'boqSheet',hidden:true,role:'dialog','aria-
     el('div',{class:'ins-sec'},el('h3',null,'بيانات المقايسة'),
       el('div',{class:'grid'},
         field('b-no','رقم العرض',inp('b-no')),field('b-date','التاريخ',inp('b-date','','date')),
-        field('b-client','العميل',inp('b-client','مثلاً: أ/ طلال الكنباشي')),field('b-project','المشروع',inp('b-project','مثلاً: وحدة Park Lane – العاصمة الإدارية')),
+        field('b-client','العميل',inp('b-client','مثلاً: أ/ محمد أحمد')),field('b-project','المشروع',inp('b-project','مثلاً: شقة – التجمع الخامس')),
         field('b-area','المساحة',inp('b-area','مثلاً: 140 م² داخلي + 50 م² جاردن')),field('b-state','حالة الوحدة',inp('b-state','مثلاً: طوب أحمر بدون محارة')),
         field('b-parts','المكونات',inp('b-parts','مثلاً: ريسبشن، 2 غرفة، 3 حمامات، مطبخ')),field('b-supDur','مدة الإشراف',inp('b-supDur','مثلاً: 6 أشهر')))),
     el('div',{class:'ins-sec'},el('h3',null,'البنود'),el('div',{id:'b-rows',style:'display:flex;flex-direction:column;gap:10px'}),
