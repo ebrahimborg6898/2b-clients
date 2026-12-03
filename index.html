@@ -290,6 +290,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}c
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 var data=load();
 if(!Array.isArray(data.projects))data.projects=[];
+if(!Array.isArray(data.inspections))data.inspections=[];
+var APP={};
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 
 /* ---------- helpers ---------- */
@@ -330,7 +332,7 @@ function openForm(id){editingId=id||null;var d=id?find(id):null;writeForm(d);
   $('formTitle').textContent=d?'تعديل: '+(d.name||'عميل'):'عميل جديد';$('saveBtn').textContent=d?'حفظ التعديلات':'حفظ العميل';
   $('formErr').hidden=true;openSheet('formSheet')}
 function find(id){for(var i=0;i<data.clients.length;i++)if(data.clients[i].id===id)return data.clients[i];return null}
-$('addBtn').addEventListener('click',function(){if(view==='proj')openProj();else openForm()});
+$('addBtn').addEventListener('click',function(){if(view==='proj')openProj();else if(view==='insp')APP.insp.open();else openForm()});
 $('cancelBtn').addEventListener('click',function(){closeSheet('formSheet')});
 $('form').addEventListener('submit',function(e){e.preventDefault();var d=readForm();
   if(!d.name&&!d.phone){$('formErr').textContent='اكتب اسم العميل أو رقمه على الأقل.';$('formErr').hidden=false;return}
@@ -385,13 +387,21 @@ $('backupBtn').addEventListener('click',function(){bkInfo();$('bkMsg').textConte
 $('bkClose').addEventListener('click',function(){closeSheet('bkSheet')});
 $('bkMake').addEventListener('click',function(){
   var name='2B-clients-'+todayStr()+'.json';
-  var blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  var blob=null,file=null;
   function done(){data.lastBackup=new Date().toISOString();save();bkInfo();render()}
-  var file=null;try{file=new File([blob],name,{type:'application/json'})}catch(e){}
-  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:name}).then(done).catch(function(err){if(err&&err.name!=='AbortError')download()});return}
-  download();
   function download(){var a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);done()}
+  function go2(photos){var out=Object.assign({},data,{photos:photos||{}});blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+    try{file=new File([blob],name,{type:'application/json'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:name}).then(done).catch(function(err){if(err&&err.name!=='AbortError')download()});return}
+    download()}
+  /* iOS needs share() right after the tap: build without photos when there are none */
+  var hasPhotos=data.inspections.some(function(i){return (i.photos||[]).length});
+  if(!hasPhotos||!APP.exportPhotos){go2({});return}
+  $('bkMsg').textContent='بجهّز النسخة مع الصور…';
+  APP.exportPhotos().then(function(p){$('bkMsg').textContent='';
+    var b=el('button',{type:'button',class:'btn primary'},'النسخة جاهزة — ابعتها');b.addEventListener('click',function(){b.remove();go2(p)});
+    $('bkMsg').appendChild(b)});
 });
 $('bkFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;
   var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!valid(d))throw 0;
@@ -400,24 +410,27 @@ $('bkFile').addEventListener('change',function(e){var f=e.target.files&&e.target
         var ex=c.id&&list.filter(function(x){return x.id===c.id})[0];if(!ex&&c.name)ex=list.filter(function(x){return x.name===c.name})[0];
         if(ex){Object.keys(c).forEach(function(k){if(k!=='id')ex[k]=c[k]});updated++}else{list.push(Object.assign({},c,{id:c.id||uid()}));added++}})}
       merge(data.clients,d.clients);if(Array.isArray(d.projects))merge(data.projects,d.projects);
-      save();render();renderProj();$('bkMsg').textContent='تمام: اتضاف '+added+' واتحدّث '+updated+'.'}
+      if(Array.isArray(d.inspections))merge(data.inspections,d.inspections);
+      if(d.photos&&APP.importPhotos)APP.importPhotos(d.photos);
+      save();render();renderProj();if(APP.insp)APP.insp.render();$('bkMsg').textContent='تمام: اتضاف '+added+' واتحدّث '+updated+'.'}
     catch(x){$('bkMsg').textContent='الملف ده مش نسخة من البرنامج.'}e.target.value=''};r.readAsText(f)});
 
 /* ---------- navigation ---------- */
 var view='home';
+var VIEWS={home:['homeView','2B',''],leads:['leadsView','العملاء المحتملين','+ عميل جديد'],proj:['projView','العملاء الحاليين','+ عميل حالي'],insp:['inspView','المعاينات','+ معاينة جديدة']};
 function go(v){view=v;
-  $('homeView').hidden=v!=='home';$('leadsView').hidden=v!=='leads';$('projView').hidden=v!=='proj';
+  Object.keys(VIEWS).forEach(function(k){var n=$(VIEWS[k][0]);if(n)n.hidden=k!==v});
   $('homeBtn').hidden=v==='home';$('addBtn').hidden=v==='home';
-  $('addBtn').textContent=v==='proj'?'+ عميل حالي':'+ عميل جديد';
-  $('title').textContent=v==='leads'?'العملاء المحتملين':v==='proj'?'العملاء الحاليين':'2B';
+  $('addBtn').textContent=VIEWS[v][2];$('title').textContent=VIEWS[v][1];
   if(v==='home'){$('sub').textContent='Your Home To Be'}
-  var cur=$(v==='leads'?'leadsView':v==='proj'?'projView':'homeView');cur.insertBefore($('banner'),cur.firstChild);
-  if(v==='leads')render();if(v==='proj')renderProj();renderHome();window.scrollTo(0,0)}
+  var cur=$(VIEWS[v][0]);cur.insertBefore($('banner'),cur.firstChild);
+  if(v==='leads')render();if(v==='proj')renderProj();if(v==='insp'&&APP.insp)APP.insp.render();renderHome();window.scrollTo(0,0)}
 [].forEach.call(document.querySelectorAll('[data-go]'),function(b){b.addEventListener('click',function(){go(b.getAttribute('data-go'))})});
 $('homeBtn').addEventListener('click',function(){go('home')});
 function renderHome(){
   $('homeLeads').textContent=data.clients.length?data.clients.length+' عميل · '+data.clients.filter(function(c){return isDue(c.nextDate,c)}).length+' محتاجين متابعة':'اللي بنكلمهم ولسه ما اتفقناش';
-  $('homeProj').textContent=data.projects.length?data.projects.length+' عميل · نصيبك '+fmtMoney(sumAll().mine):'الدفعات ونسبتك من كل عميل'}
+  $('homeProj').textContent=data.projects.length?data.projects.length+' عميل · نصيبك '+fmtMoney(sumAll().mine):'الدفعات ونسبتك من كل عميل';
+  if(APP.insp)APP.insp.home()}
 
 /* ---------- current clients (projects) ---------- */
 function num(v){var n=Number(String(v==null?'':v).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/,/g,''));return isFinite(n)?n:0}
@@ -480,9 +493,13 @@ function renderProj(){var t=sumAll(),tt=$('totals');tt.innerHTML='';
   if(!data.projects.length){l.appendChild(el('div',{class:'empty'},el('h2',null,'لسه مفيش عملاء حاليين'),el('p',{style:'margin:0'},'دوس "+ عميل حالي" تحت، أو من العملاء المحتملين خلّي العميل "اتفقنا" ودوس "انقله للعملاء الحاليين".')));return}
   data.projects.slice().sort(function(a,b){return (b.updatedAt||'').localeCompare(a.updatedAt||'')}).forEach(function(pr){l.appendChild(projCard(pr))})}
 
+Object.assign(APP,{$:$,el:el,data:data,save:save,uid:uid,num:num,todayStr:todayStr,fmtDate:fmtDate,telLink:telLink,waLink:waLink,
+  openSheet:openSheet,closeSheet:closeSheet,go:go,renderHome:renderHome,view:function(){return view}});
+window.APP=APP;
 go('home');
 if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 })();
 </script>
+<script src="insp.js"></script>
 </body>
 </html>
