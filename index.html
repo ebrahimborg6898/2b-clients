@@ -291,6 +291,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 var data=load();
 if(!Array.isArray(data.projects))data.projects=[];
 if(!Array.isArray(data.inspections))data.inspections=[];
+if(!Array.isArray(data.boqs))data.boqs=[];
 var APP={};
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 
@@ -332,7 +333,7 @@ function openForm(id){editingId=id||null;var d=id?find(id):null;writeForm(d);
   $('formTitle').textContent=d?'تعديل: '+(d.name||'عميل'):'عميل جديد';$('saveBtn').textContent=d?'حفظ التعديلات':'حفظ العميل';
   $('formErr').hidden=true;openSheet('formSheet')}
 function find(id){for(var i=0;i<data.clients.length;i++)if(data.clients[i].id===id)return data.clients[i];return null}
-$('addBtn').addEventListener('click',function(){if(view==='proj')openProj();else if(view==='insp')APP.insp.open();else openForm()});
+$('addBtn').addEventListener('click',function(){if(view==='proj')openProj();else if(view==='insp')APP.insp.open();else if(view==='boq')APP.boq.open();else openForm()});
 $('cancelBtn').addEventListener('click',function(){closeSheet('formSheet')});
 $('form').addEventListener('submit',function(e){e.preventDefault();var d=readForm();
   if(!d.name&&!d.phone){$('formErr').textContent='اكتب اسم العميل أو رقمه على الأقل.';$('formErr').hidden=false;return}
@@ -411,26 +412,27 @@ $('bkFile').addEventListener('change',function(e){var f=e.target.files&&e.target
         if(ex){Object.keys(c).forEach(function(k){if(k!=='id')ex[k]=c[k]});updated++}else{list.push(Object.assign({},c,{id:c.id||uid()}));added++}})}
       merge(data.clients,d.clients);if(Array.isArray(d.projects))merge(data.projects,d.projects);
       if(Array.isArray(d.inspections))merge(data.inspections,d.inspections);
+      if(Array.isArray(d.boqs))merge(data.boqs,d.boqs);
       if(d.photos&&APP.importPhotos)APP.importPhotos(d.photos);
-      save();render();renderProj();if(APP.insp)APP.insp.render();$('bkMsg').textContent='تمام: اتضاف '+added+' واتحدّث '+updated+'.'}
+      save();render();renderProj();if(APP.insp)APP.insp.render();if(APP.boq)APP.boq.render();$('bkMsg').textContent='تمام: اتضاف '+added+' واتحدّث '+updated+'.'}
     catch(x){$('bkMsg').textContent='الملف ده مش نسخة من البرنامج.'}e.target.value=''};r.readAsText(f)});
 
 /* ---------- navigation ---------- */
 var view='home';
-var VIEWS={home:['homeView','2B',''],leads:['leadsView','العملاء المحتملين','+ عميل جديد'],proj:['projView','العملاء الحاليين','+ عميل حالي'],insp:['inspView','المعاينات','+ معاينة جديدة']};
+var VIEWS={home:['homeView','2B',''],leads:['leadsView','العملاء المحتملين','+ عميل جديد'],proj:['projView','العملاء الحاليين','+ عميل حالي'],insp:['inspView','المعاينات','+ معاينة جديدة'],boq:['boqView','المقايسات','+ مقايسة جديدة']};
 function go(v){view=v;
   Object.keys(VIEWS).forEach(function(k){var n=$(VIEWS[k][0]);if(n)n.hidden=k!==v});
   $('homeBtn').hidden=v==='home';$('addBtn').hidden=v==='home';
   $('addBtn').textContent=VIEWS[v][2];$('title').textContent=VIEWS[v][1];
   if(v==='home'){$('sub').textContent='Your Home To Be'}
   var cur=$(VIEWS[v][0]);cur.insertBefore($('banner'),cur.firstChild);
-  if(v==='leads')render();if(v==='proj')renderProj();if(v==='insp'&&APP.insp)APP.insp.render();renderHome();window.scrollTo(0,0)}
+  if(v==='leads')render();if(v==='proj')renderProj();if(v==='insp'&&APP.insp)APP.insp.render();if(v==='boq'&&APP.boq)APP.boq.render();renderHome();window.scrollTo(0,0)}
 [].forEach.call(document.querySelectorAll('[data-go]'),function(b){b.addEventListener('click',function(){go(b.getAttribute('data-go'))})});
 $('homeBtn').addEventListener('click',function(){go('home')});
 function renderHome(){
   $('homeLeads').textContent=data.clients.length?data.clients.length+' عميل · '+data.clients.filter(function(c){return isDue(c.nextDate,c)}).length+' محتاجين متابعة':'اللي بنكلمهم ولسه ما اتفقناش';
   $('homeProj').textContent=data.projects.length?data.projects.length+' عميل · نصيبك '+fmtMoney(sumAll().mine):'الدفعات ونسبتك من كل عميل';
-  if(APP.insp)APP.insp.home()}
+  if(APP.insp)APP.insp.home();if(APP.boq)APP.boq.home()}
 
 /* ---------- current clients (projects) ---------- */
 function num(v){var n=Number(String(v==null?'':v).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/,/g,''));return isFinite(n)?n:0}
@@ -501,5 +503,6 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 })();
 </script>
 <script src="insp.js"></script>
+<script src="boq.js"></script>
 </body>
 </html>
